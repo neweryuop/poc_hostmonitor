@@ -1,0 +1,98 @@
+# rules/rules.yaml
+# POC 主机安全监控 - 检测规则配置
+# 修改保存后无需重启程序（yaml_loader 有 mtime 检查）
+
+# ============ 进程父子链 ============
+process_chain:
+  enabled: true
+  interval: 15
+  severity: critical
+
+  # 敏感父进程（Office、浏览器等）启动危险子进程 → 宏病毒/钓鱼典型链
+  sensitive_parents:
+    - winword.exe
+    - excel.exe
+    - powerpnt.exe
+    - outlook.exe
+    - chrome.exe
+    - firefox.exe
+    - msedge.exe
+    - acrobat.exe
+    - foxitreader.exe
+    - wps.exe
+
+  dangerous_children:
+    - powershell.exe
+    - pwsh.exe
+    - cmd.exe
+    - wscript.exe
+    - cscript.exe
+    - mshta.exe
+    - regsvr32.exe
+    - rundll32.exe
+    - certutil.exe
+    - bitsadmin.exe
+
+# ============ 敏感目录文件监控 ============
+file_watch:
+  enabled: true
+  # 监控目录（%VAR% 会被自动展开）
+  dirs:
+    - "%TEMP%"
+    - "%USERPROFILE%\\Downloads"
+    - "%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup"
+    - "%USERPROFILE%\\Desktop"
+
+  # 文件扩展名 -> 告警级别
+  extensions:
+    .exe: critical
+    .dll: critical
+    .ps1: critical
+    .vbs: critical
+    .hta: critical
+    .bat: warning
+    .cmd: warning
+    .scr: warning
+    .js: warning
+    .jse: warning
+    .wsf: warning
+    .lnk: info
+
+# ============ 持久化点 ============
+persistence:
+  enabled: true
+  interval: 300
+
+  startup_exts: [.exe, .lnk, .bat, .cmd, .vbs, .ps1, .hta, .js]
+  startup_severity: warning
+
+  schtask_severity: info
+  schtask_whitelist: []
+
+  ifeo_severity: critical
+
+# ============ 隐私白名单 ============
+# 这些应用使用摄像头/麦克风时不告警
+privacy_whitelist:
+  - zoom.exe
+  - teams.exe
+  - ms-teams.exe
+  - chrome.exe
+  - firefox.exe
+  - msedge.exe
+  - obs64.exe
+  - discord.exe
+  - skype.exe
+
+# ============ 可疑进程 ============
+process_scanner:
+  enabled: true
+  interval: 10
+  severity: warning
+
+  # 位于这些目录 + 有外联 → 告警
+  suspicious_dirs:
+    - "\\temp\\"
+    - "\\appdata\\local\\temp\\"
+    - "\\downloads\\"
+    - "\\$recycle.bin\\"
